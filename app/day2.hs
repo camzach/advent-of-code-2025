@@ -5,18 +5,17 @@ digits :: Int -> Int
 digits x = integerLog10 (toInteger x) + 1
 
 isNpled :: Int -> Int -> Bool
-isNpled n x = do
-  let len = digits x
-  let size = div len n
-
+isNpled n x =
   case (len, mod len size) of
     (1, _) -> False
-    (_, 0) -> do
+    (_, 0) ->
       let parts = [10 ^ e | e <- [0, size .. len - 1]]
-      let factor = sum parts
-
-      mod x factor == 0
+          factor = sum parts
+       in mod x factor == 0
     _ -> False
+  where
+    len = digits x
+    size = div len n
 
 isDoubled :: Int -> Bool
 isDoubled = isNpled 2

@@ -19,23 +19,25 @@ countNeighbors grid =
     increments = [(n, 1) | pos <- rolls, n <- neighbors grid pos]
 
 removablePositions :: Grid Char -> [Pos]
-removablePositions grid = do
-  let neighborCounts = countNeighbors grid
+removablePositions grid =
   [ pos
-    | pos <- indices grid,
-      grid ! pos == '@',
-      neighborCounts ! pos < 4
-    ]
+  | pos <- indices grid,
+    grid ! pos == '@',
+    neighborCounts ! pos < 4
+  ]
+  where
+    neighborCounts = countNeighbors grid
 
 recurse :: Grid Char -> (Grid Char, Int)
-recurse grid = do
-  let removable = removablePositions grid
+recurse grid =
   if null removable
     then (grid, 0)
-    else do
+    else
       let newGrid = foldl (\grid' pos -> (//) grid' [(pos, '.')]) grid removable
-      let (next, removed) = recurse newGrid
-      (next, length removable + removed)
+          (next, removed) = recurse newGrid
+       in (next, length removable + removed)
+  where
+    removable = removablePositions grid
 
 main :: IO ()
 main = do
