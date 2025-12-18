@@ -12,6 +12,7 @@ common executable
     build-depends:    base ^>=4.21.0.0
                     , split
                     , integer-logarithms
+                    , array
     hs-source-dirs:   app
     default-language: Haskell2010
 

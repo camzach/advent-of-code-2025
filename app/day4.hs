@@ -1,61 +1,49 @@
-getNeighborsForSize :: Int -> Int -> (Int, Int) -> [(Int, Int)]
-getNeighborsForSize height width (x, y) =
-  [ (x + dx, y + dy)
-  | dx <- [-1, 0, 1],
-    dy <- [-1, 0, 1],
-    (dx /= 0 || dy /= 0)
-      && x + dx >= 0
-      && x + dx < width
-      && y + dy >= 0
-      && y + dy < height
-  ]
+import Data.Array
 
-incrementCell :: [[Int]] -> (Int, Int) -> [[Int]]
-incrementCell curr (x, y) =
-  do
-    take y curr
-      ++ [ take x (curr !! y)
-             ++ [(curr !! y !! x) + 1]
-             ++ drop (x + 1) (curr !! y)
-         ]
-    ++ drop (y + 1) curr
+type Pos = (Int, Int)
 
-addToNeighbors :: [[Int]] -> (Int, Int, Char) -> [[Int]]
-addToNeighbors prev (x, y, '@') = do
-  let height = length prev
-  let width = length $ last prev
-  let neighbors = getNeighborsForSize height width (x, y)
-  foldl incrementCell prev neighbors
-addToNeighbors prev _ = prev
+type Grid a = Array Pos a
 
-removableIndices :: [[Char]] -> [(Int, Int)]
-removableIndices diagram = do
-  let height = length diagram
-  let width = length $ last diagram
+neighbors :: Grid a -> Pos -> [Pos]
+neighbors grid (x, y) = filter inBounds candidates
+  where
+    candidates = [(x + dx, y + dy) | dx <- [-1 .. 1], dy <- [-1 .. 1], (dx, dy) /= (0, 0)]
+    ((sx, sy), (ex, ey)) = bounds grid
+    inBounds (x', y') = x' >= sx && x' <= ex && y' >= sy && y' <= ey
 
-  let coords = [(x, y, diagram !! y !! x) | x <- [0 .. width - 1], y <- [0 .. height - 1]]
-  let initial = replicate height (replicate width 0)
-  let neighborsMap = zipWith zip (foldl addToNeighbors initial coords) diagram
+countNeighbors :: Grid Char -> Grid Int
+countNeighbors grid =
+  accumArray (+) 0 (bounds grid) increments
+  where
+    rolls = [pos | pos <- indices grid, grid ! pos == '@']
+    increments = [(n, 1) | pos <- rolls, n <- neighbors grid pos]
 
-  map (\(x, y, _) -> (x, y)) $ filter (\(x, y, c) -> c == '@' && fst (neighborsMap !! y !! x) < 4) coords
+removablePositions :: Grid Char -> [Pos]
+removablePositions grid = do
+  let neighborCounts = countNeighbors grid
+  [ pos
+    | pos <- indices grid,
+      grid ! pos == '@',
+      neighborCounts ! pos < 4
+    ]
 
-removeIndex :: [[Char]] -> (Int, Int) -> [[Char]]
-removeIndex old (x, y) = take y old ++ [take x (old !! y) ++ ['.'] ++ drop (x + 1) (old !! y)] ++ drop (y + 1) old
-
-recurse :: [[Char]] -> ([[Char]], Int)
-recurse diagram = do
-  let removable = removableIndices diagram
+recurse :: Grid Char -> (Grid Char, Int)
+recurse grid = do
+  let removable = removablePositions grid
   if null removable
-    then (diagram, 0)
+    then (grid, 0)
     else do
-      let newDiagram = foldl removeIndex diagram removable
-      let (next, removed) = recurse newDiagram
+      let newGrid = foldl (\grid' pos -> (//) grid' [(pos, '.')]) grid removable
+      let (next, removed) = recurse newGrid
       (next, length removable + removed)
 
 main :: IO ()
 main = do
   contents <- getContents
-  print $ length $ removableIndices (lines contents)
+  let rows = lines contents
+  let grid = listArray ((0, 0), (length rows - 1, length (last rows) - 1)) (concat rows)
 
-  let (_, removed) = recurse $ lines contents
+  print $ length $ removablePositions grid
+
+  let (_, removed) = recurse grid
   print removed
