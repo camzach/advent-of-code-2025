@@ -1,3 +1,4 @@
+import Data.Bifunctor
 import Data.List
 
 type Range = (Int, Int)
@@ -29,22 +30,15 @@ splitOnce delimeter list =
         [] -> (before, [])
         (_ : rest) -> (before, rest)
 
+processRanges :: [String] -> [Range]
+processRanges ranges = sortOn fst $ map (bimap read read . splitOnce '-') ranges
+
 main :: IO ()
 main = do
   contents <- getContents
-  let (ranges'', ids') = splitOnce "" (lines contents)
+  let (ranges', ids') = splitOnce "" (lines contents)
 
-  let ranges' =
-        sortOn
-          fst
-          ( map
-              ( \str ->
-                  let (a', b') = splitOnce '-' str
-                   in (read a' :: Int, read b' :: Int)
-              )
-              ranges''
-          )
-  let ranges = collapseRanges ranges'
+  let ranges = collapseRanges $ processRanges ranges'
   let ids = map (\x -> read x :: Int) ids'
 
   let freshIds = filter (idInRanges ranges) ids
