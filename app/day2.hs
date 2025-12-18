@@ -31,10 +31,10 @@ main = do
 
   let ranges = map parseRange $ concatMap (splitOn ",") (lines contents)
 
-  let allids = concatMap (\(a, b) -> [a .. b]) ranges
+  let allids = concatMap (uncurry enumFromTo) ranges
 
   let badIds = filter isDoubled allids
   print $ sum badIds
 
-  let badIds2 = filter (\x -> or [isNpled n x | n <- [2 .. digits x]]) allids
+  let badIds2 = filter (\x -> any (`isNpled` x) [2 .. digits x]) allids
   print $ sum badIds2

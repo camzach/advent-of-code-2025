@@ -2,11 +2,10 @@ import Data.Char
 import Data.Maybe
 
 maxJoltage :: Int -> [Int] -> Int
-maxJoltage n row = sum $ map (\(a, b) -> b * (10 ^ a)) places
+maxJoltage n row = foldl (\acc curr -> acc * 10 + curr) 0 folded
   where
     initial = replicate n 0
     folded = foldl updateJoltage initial row
-    places = zip [0 :: Int ..] (reverse folded)
 
 shiftJoltages :: [Maybe Int] -> [Maybe Int]
 shiftJoltages [] = []
