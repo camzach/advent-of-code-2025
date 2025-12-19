@@ -5,11 +5,11 @@ type Pos = (Int, Int)
 type Grid a = Array Pos a
 
 neighbors :: Grid a -> Pos -> [Pos]
-neighbors grid (x, y) = filter inBounds candidates
+neighbors grid (y, x) = filter inBounds candidates
   where
-    candidates = [(x + dx, y + dy) | dx <- [-1 .. 1], dy <- [-1 .. 1], (dx, dy) /= (0, 0)]
-    ((sx, sy), (ex, ey)) = bounds grid
-    inBounds (x', y') = x' >= sx && x' <= ex && y' >= sy && y' <= ey
+    candidates = [(y + dy, x + dx) | dy <- [-1 .. 1], dx <- [-1 .. 1], (dy, dx) /= (0, 0)]
+    ((sy, sx), (ey, ex)) = bounds grid
+    inBounds (x', y') = x' >= sy && x' <= ey && y' >= sx && y' <= ex
 
 countNeighbors :: Grid Char -> Grid Int
 countNeighbors grid =
