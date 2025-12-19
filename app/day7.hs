@@ -2,96 +2,63 @@ import Data.Array
 
 type Row a = Array Int a
 
+isSplitSource :: Row Char -> Row Char -> Int -> Bool
+isSplitSource currRow prevRow i =
+  inRange (bounds currRow) i && currRow ! i == '^' && prevRow ! i == '|'
+
+isCarrySource :: Row Char -> Int -> Bool
+isCarrySource prevRow i = prevRow ! i `elem` "|S"
+
 evaluateSpace :: Row Char -> Row Char -> Int -> Char
 evaluateSpace prevRow row pos
   | row ! pos == '^' = '^'
-  | splitFromLeft || splitFromRight || carryFromAbove = '|'
+  | isSplitSource row prevRow (pos - 1) || isSplitSource row prevRow (pos + 1) || isCarrySource prevRow pos = '|'
   | otherwise = '.'
-  where
-    (a, b) = bounds row
-    inBounds n = n >= a && n <= b
-    splitFromLeft =
-      inBounds (pos - 1)
-        && row ! (pos - 1) == '^'
-        && prevRow ! (pos - 1) == '|'
-    splitFromRight =
-      inBounds (pos + 1)
-        && row ! (pos + 1) == '^'
-        && prevRow ! (pos + 1) == '|'
-    carryFromAbove = prevRow ! pos == '|' || prevRow ! pos == 'S'
 
-traceFutures :: Row Char -> Row Char -> Row Int -> Int -> Int
-traceFutures prevRow row prevFutures pos
+traceFutures :: Row Int -> (Row Char, Row Char) -> Int -> Int
+traceFutures prevFutures (prevRow, row) pos
   | row ! pos == '^' = 0
   | row ! pos == 'S' = 1
-  | otherwise = futuresFromLeft + futuresFromRight + futursefromAbove
+  | otherwise = futuresFromLeft + futuresFromRight + futuresFromAbove
   where
-    (a, b) = bounds row
-    inBounds n = n >= a && n <= b
-    futuresFromLeft =
-      if inBounds (pos - 1)
-        && row ! (pos - 1) == '^'
-        && prevRow ! (pos - 1) == '|'
-        then prevFutures ! (pos - 1)
-        else 0
-    futuresFromRight =
-      if inBounds (pos + 1)
-        && row ! (pos + 1) == '^'
-        && prevRow ! (pos + 1) == '|'
-        then prevFutures ! (pos + 1)
-        else 0
-    futursefromAbove = if prevRow ! pos == '|' || prevRow ! pos == 'S' then prevFutures ! pos else 0
+    futuresFromLeft
+      | isSplitSource row prevRow (pos - 1) = prevFutures ! (pos - 1)
+      | otherwise = 0
+    futuresFromRight
+      | isSplitSource row prevRow (pos + 1) = prevFutures ! (pos + 1)
+      | otherwise = 0
+    futuresFromAbove
+      | isCarrySource prevRow pos = prevFutures ! pos
+      | otherwise = 0
 
 main :: IO ()
 main = do
   contents <- getContents
-  let rows = map (\line -> listArray (0, length line - 1) line) (lines contents)
+  let inputRows = map (\line -> listArray (0, length line - 1) line) (lines contents)
 
-  let solved =
-        foldl
-          ( \prevRows currRow ->
-              let prevRow = last prevRows
-                  bnds = bounds prevRow
-               in prevRows ++ [listArray (bounds prevRow) (map (evaluateSpace prevRow currRow) (uncurry enumFromTo bnds))]
-          )
-          [head rows]
-          (tail rows)
+  let (startRow, otherRows) = case inputRows of
+        (x : xs) -> (x, xs)
+        _ -> (listArray (0, 0) [], [])
+      bnds = bounds startRow
+      rangeBnds = range bnds
 
-  let splits =
-        foldl
-          ( \acc idx ->
-              let prevRow = solved !! (idx - 1)
-                  row = solved !! idx
-               in acc
-                    + foldl
-                      ( \acc' pos ->
-                          let above = prevRow ! pos
-                              here = row ! pos
-                           in acc' + case (above, here) of
-                                ('|', '^') -> 1
-                                _ -> 0
-                      )
-                      0
-                      [0 .. length row - 1]
-          )
-          (0 :: Int)
-          [1 .. length solved - 1]
+  let solveStep prevRow nextRow =
+        listArray bnds $ map (evaluateSpace prevRow nextRow) rangeBnds
+  let solved = scanl solveStep startRow otherRows
+
+  let solvedPairs = zip solved (drop 1 solved)
+
+  let countSplits (prevRow, currRow) =
+        length $
+          filter
+            (`elem` [('|', '^'), ('S', '^')])
+            (zip (elems prevRow) (elems currRow))
+  let splits = sum $ map countSplits solvedPairs
 
   print splits
 
-  let firstRow = head solved
-  let initialRow = listArray (bounds firstRow) (map ((\c -> if c == 'S' then 1 else 0) . (firstRow !)) (indices firstRow))
+  let initialTrace = listArray bnds $ map (\c -> if c == 'S' then 1 else 0) (elems startRow)
+  let traceStep prevFutures rows = listArray bnds $ map (traceFutures prevFutures rows) rangeBnds
+  let futures = foldl traceStep initialTrace solvedPairs
 
-  let futures =
-        foldl
-          ( \prevTrace idx ->
-              let row = solved !! idx
-                  prevRow = solved !! (idx - 1)
-                  traceRow prevTrace' = map (traceFutures prevRow row prevTrace') [0 .. length row - 1]
-                  newTrace = traceRow prevTrace
-               in listArray (bounds prevTrace) newTrace
-          )
-          initialRow
-          [1 .. length solved - 1]
-
-  print $ sum futures
+  print $ sum $ elems futures
