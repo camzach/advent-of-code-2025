@@ -13,6 +13,7 @@ common executable
                     , split
                     , integer-logarithms
                     , array
+                    , unordered-containers
     hs-source-dirs:   app
     default-language: Haskell2010
 
