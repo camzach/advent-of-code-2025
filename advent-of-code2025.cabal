@@ -65,6 +65,6 @@ executable day11
     import:  executable
     main-is: day11.hs
 
--- executable day12
---     import:  executable
---     main-is: day12.hs
+executable day12
+    import:  executable
+    main-is: day12.hs
